@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工程設備維護管理 · 持久化</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body { background: #f0f4fa; margin: 0; padding: 20px; }
+        .app { max-width: 1700px; margin: 0 auto; background: white; border-radius: 28px; box-shadow: 0 15px 35px rgba(0,20,40,0.12); padding: 30px; }
+        h1 { color: #1e3c5c; font-weight: 500; font-size: 28px; margin-top: 0; letter-spacing: -0.3px; }
+        .tabs { display: flex; gap: 12px; margin-bottom: 28px; border-bottom: 2px solid #e2eaf2; padding-bottom: 12px; }
+        .tab-btn { background: none; border: none; padding: 12px 30px; font-size: 16px; font-weight: 600; color: #5e6f82; cursor: pointer; border-radius: 40px; transition: 0.2s; }
+        .tab-btn.active { background: #1e88e5; color: white; box-shadow: 0 8px 18px rgba(30,136,229,0.3); }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+        .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 22px; background: #f8fbfe; padding: 16px 22px; border-radius: 50px; }
+        .btn { border: none; padding: 10px 20px; border-radius: 40px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.12s; font-size: 14px; background: white; box-shadow: 0 2px 6px rgba(0,0,0,0.04); border: 1px solid #cfdceb; color: #1e3c5c; }
+        .btn-primary { background: #1e88e5; border-color: #1e88e5; color: white; }
+        .btn-primary:hover { background: #1565c0; }
+        .btn-danger { background: #e53935; border-color: #e53935; color: white; }
+        .btn-warning { background: #fb8c00; border-color: #fb8c00; color: white; }
+        .btn-sm { padding: 6px 14px; font-size: 12px; }
+        input, select { padding: 10px 16px; border-radius: 40px; border: 1px solid #ccdae8; font-size: 14px; background: white; outline: none; transition: 0.1s; }
+        input:focus, select:focus { border-color: #1e88e5; box-shadow: 0 0 0 3px rgba(30,136,229,0.15); }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 18px; margin-bottom: 28px; background: #f7faff; padding: 24px; border-radius: 24px; border: 1px solid #e2eaf2; }
+        .form-item { display: flex; flex-direction: column; gap: 5px; }
+        .form-item label { font-size: 11px; font-weight: 700; color: #4f6478; letter-spacing: 0.4px; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; background: white; border-radius: 18px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.02); }
+        th { background: #eaf1fa; color: #1e3c5c; font-weight: 600; padding: 15px 8px; text-align: left; white-space: nowrap; font-size: 12px; }
+        td { padding: 12px 8px; border-bottom: 1px solid #e6edf5; white-space: nowrap; }
+        tr:hover { background: #f2f9ff; }
+        .table-container { overflow-x: auto; border-radius: 18px; }
+        .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 24px; background: #f8fbfe; padding: 16px 22px; border-radius: 50px; }
+        .filter-group { display: flex; align-items: center; gap: 6px; background: white; padding: 4px 10px 4px 16px; border-radius: 40px; border: 1px solid #cfdceb; }
+        .filter-group span { font-size: 12px; font-weight: 700; color: #4f6478; }
+        .filter-group select { border: none; background: transparent; padding: 8px 4px; font-weight: 500; min-width: 80px; }
+        .filter-group select:focus { box-shadow: none; }
+        .password-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(3px); align-items: center; justify-content: center; z-index: 2000; }
+        .modal-content { background: white; padding: 35px 30px; border-radius: 32px; width: 340px; box-shadow: 0 30px 50px rgba(0,0,0,0.3); text-align: center; }
+        .modal-content h3 { margin-top: 0; color: #1e3c5c; font-weight: 500; }
+        .modal-content input { width: 100%; margin: 18px 0; text-align: center; letter-spacing: 4px; font-size: 18px; }
+        .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 15px; }
+        .chart-card { background: #f9fcff; border-radius: 24px; padding: 20px 22px; border: 1px solid #e2eaf2; }
+        .chart-card h3 { font-size: 15px; margin-top: 0; margin-bottom: 18px; color: #1e3c5c; font-weight: 600; letter-spacing: -0.2px; }
+        .chart-canvas { max-height: 320px; max-width: 100%; }
+        .action-btns { display: flex; gap: 4px; }
+        .action-btns button { background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px 6px; border-radius: 8px; transition: 0.1s; }
+        .action-btns .edit-btn { color: #1e88e5; }
+        .action-btns .del-btn { color: #e53935; }
+        .small-note { font-size: 12px; color: #7b8fa0; margin-left: 6px; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <h1>🔧 工程設備維護管理系統</h1>
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="entry">📋 資料庫 (輸入/修改)</button>
+        <button class="tab-btn" data-tab="analysis">📊 圖表分析與篩選</button>
+    </div>
+
+    <!-- 資料輸入頁面 -->
+    <div id="entry" class="tab-pane active">
+        <div class="toolbar">
+            <button class="btn btn-primary" id="addRowBtn">➕ 新增一筆</button>
+            <button class="btn" id="saveEditBtn" style="display:none;">💾 儲存修改</button>
+            <button class="btn" id="cancelEditBtn" style="display:none;">✖ 取消</button>
+            <button class="btn" id="importExcelBtn">📥 匯入 EXCEL</button>
+            <button class="btn" id="exportExcelBtn">📤 匯出 EXCEL</button>
+            <button class="btn btn-danger" id="deleteAllBtn">🗑 全部刪除</button>
+            <span class="small-note">(匯入/匯出/全刪密碼: 1151003)</span>
+        </div>
+
+        <!-- 表單區 -->
+        <div class="form-grid" id="formArea">
+            <div class="form-item"><label>年 (YYYY)</label><input type="number" id="fYear" value="2025"></div>
+            <div class="form-item"><label>月 (MM)</label><input type="number" id="fMonth" min="1" max="12" value="3"></div>
+            <div class="form-item"><label>日 (DD)</label><input type="number" id="fDay" min="1" max="31" value="1"></div>
+            <div class="form-item"><label>工程師</label><input type="text" id="fEngineer" placeholder="張三"></div>
+            <div class="form-item"><label>樓層</label><input type="text" id="fFloor" placeholder="3F"></div>
+            <div class="form-item"><label>機台名稱</label><input type="text" id="fMachineName" placeholder="射出機"></div>
+            <div class="form-item"><label>機台編號</label><input type="text" id="fMachineId" placeholder="M-001"></div>
+            <div class="form-item"><label>是否停機</label>
+                <select id="fStopped"><option value="否">否</option><option value="是">是</option></select>
+            </div>
+            <div class="form-item"><label>開始時間 (HH:MM)</label><input type="text" id="fStartTime" placeholder="08:00" value="00:00"></div>
+            <div class="form-item"><label>結束時間 (HH:MM)</label><input type="text" id="fEndTime" placeholder="17:00" value="00:00"></div>
+            <div class="form-item"><label>耗時時間 (自動)</label><input type="text" id="fDuration" readonly style="background:#eef4fb; font-weight:600;"></div>
+            <div class="form-item"><label>工作內容</label><input type="text" id="fWorkContent" placeholder="日常保養"></div>
+            <div class="form-item"><label>每日生產分鐘</label><input type="number" id="fDailyProdMin" value="480"></div>
+            <div class="form-item"><label>備註</label><input type="text" id="fRemark" placeholder=""></div>
+        </div>
+
+        <div class="table-container">
+            <table id="dataTable">
+                <thead>
+                    <tr><th>年</th><th>月</th><th>日</th><th>工程師</th><th>樓層</th><th>機台名稱</th><th>機台編號</th><th>是否停機</th><th>開始</th><th>結束</th><th>耗時(分)</th><th>工作內容</th><th>每日生產分鐘</th><th>備註</th><th>操作</th></tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 圖表分析頁面（含篩選） -->
+    <div id="analysis" class="tab-pane">
+        <div class="filter-bar" id="filterBar">
+            <div class="filter-group"><span>年</span><select id="filterYear" multiple size="1"><option value="">全部</option></select></div>
+            <div class="filter-group"><span>月</span><select id="filterMonth" multiple size="1"><option value="">全部</option></select></div>
+            <div class="filter-group"><span>日</span><select id="filterDay" multiple size="1"><option value="">全部</option></select></div>
+            <div class="filter-group"><span>工程師</span><select id="filterEngineer" multiple size="1"><option value="">全部</option></select></div>
+            <div class="filter-group"><span>機台名稱</span><select id="filterMachineName" multiple size="1"><option value="">全部</option></select></div>
+            <div class="filter-group"><span>機台編號</span><select id="filterMachineId" multiple size="1"><option value="">全部</option></select></div>
+            <div class="filter-group"><span>是否停機</span><select id="filterStopped" multiple size="1"><option value="">全部</option></select></div>
+            <button class="btn btn-sm" id="clearFiltersBtn">清除篩選</button>
+        </div>
+        <div class="chart-grid">
+            <div class="chart-card"><h3>📈 MTTR (每月耗時總和 / 每月次數)</h3><canvas id="chartMTTRMonth" class="chart-canvas"></canvas></div>
+            <div class="chart-card"><h3>📉 MTBF ((每日生產分鐘*工作日) / 停機為"是"次數)</h3><canvas id="chartMTBFMonth" class="chart-canvas"></canvas></div>
+            <div class="chart-card"><h3>📊 MTTR 各工程師 (近6個月，每月一柱)</h3><canvas id="chartMTTREngineer" class="chart-canvas"></canvas></div>
+            <div class="chart-card"><h3>📊 MTBF 各工程師 (近6個月，每月一柱)</h3><canvas id="chartMTBFEngineer" class="chart-canvas"></canvas></div>
+            <div class="chart-card"><h3>📊 各工程師輸入次數 (近6個月，每月一柱)</h3><canvas id="chartCountEngineer" class="chart-canvas"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<!-- 密碼彈窗：單筆修改/刪除 (密碼1234) -->
+<div class="password-modal" id="pwdModalEdit">
+    <div class="modal-content">
+        <h3>🔒 請輸入密碼</h3>
+        <input type="password" id="editPwdInput" placeholder="••••" autocomplete="off">
+        <div style="display: flex; gap: 12px; justify-content: center;">
+            <button class="btn btn-primary" id="confirmEditPwd">確認</button>
+            <button class="btn" id="cancelEditPwd">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- 密碼彈窗：全刪除 / 匯入 / 匯出 (密碼1151003) -->
+<div class="password-modal" id="pwdModalAdmin">
+    <div class="modal-content">
+        <h3>🔒 管理員密碼</h3>
+        <input type="password" id="adminPwdInput" placeholder="••••" autocomplete="off">
+        <div style="display: flex; gap: 12px; justify-content: center;">
+            <button class="btn btn-primary" id="confirmAdminPwd">確認</button>
+            <button class="btn" id="cancelAdminPwd">取消</button>
+        </div>
+    </div>
+</div>
+
+<input type="file" id="excelFileInput" accept=".xlsx, .xls" style="display: none;">
+
+<script>
+    (function() {
+        // ---------- 資料 & 持久化 ----------
+        const STORAGE_KEY = 'maintenance_records_v1';
+        let records = [];            // 所有記錄
+        let editIndex = -1;          // 當前編輯索引（-1 新增）
+        let pendingEditIndex = -1;   // 密碼驗證後要操作的索引
+        let pendingAction = null;    // 'edit' 或 'delete'
+        let adminAction = null;      // 'import' / 'export' / 'deleteAll'
+
+        // 密碼
+        const EDIT_PASSWORD = '1234';
+        const ADMIN_PASSWORD = '1151003';
+
+        // DOM
+        const tbody = document.getElementById('tableBody');
+        const addRowBtn = document.getElementById('addRowBtn');
+        const saveEditBtn = document.getElementById('saveEditBtn');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+        const importExcelBtn = document.getElementById('importExcelBtn');
+        const exportExcelBtn = document.getElementById('exportExcelBtn');
+        const deleteAllBtn = document.getElementById('deleteAllBtn');
+        const excelFileInput = document.getElementById('excelFileInput');
+
+        // 表單
+        const fYear = document.getElementById('fYear');
+        const fMonth = document.getElementById('fMonth');
+        const fDay = document.getElementById('fDay');
+        const fEngineer = document.getElementById('fEngineer');
+        const fFloor = document.getElementById('fFloor');
+        const fMachineName = document.getElementById('fMachineName');
+        const fMachineId = document.getElementById('fMachineId');
+        const fStopped = document.getElementById('fStopped');
+        const fStartTime = document.getElementById('fStartTime');
+        const fEndTime = document.getElementById('fEndTime');
+        const fDuration = document.getElementById('fDuration');
+        const fWorkContent = document.getElementById('fWorkContent');
+        const fDailyProdMin = document.getElementById('fDailyProdMin');
+        const fRemark = document.getElementById('fRemark');
+
+        // 篩選
+        const filterYear = document.getElementById('filterYear');
+        const filterMonth = document.getElementById('filterMonth');
+        const filterDay = document.getElementById('filterDay');
+        const filterEngineer = document.getElementById('filterEngineer');
+        const filterMachineName = document.getElementById('filterMachineName');
+        const filterMachineId = document.getElementById('filterMachineId');
+        const filterStopped = document.getElementById('filterStopped');
+        const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+
+        // 圖表實例
+        let chartMTTRMonth, chartMTBFMonth, chartMTTREngineer, chartMTBFEngineer, chartCountEngineer;
+
+        // 儲存/載入 localStorage
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            } catch (e) { console.warn('儲存失敗', e); }
+        }
+
+        function loadFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) records = parsed;
+                }
+            } catch (e) { console.warn('載入失敗', e); }
+            // 若無資料，載入範例（僅首次）
+            if (records.length === 0) {
+                records = [
+                    { year: 2025, month: 3, day: 1, engineer: '張三', floor: '3F', machineName: '射出機', machineId: 'M-001', stopped: '是', startTime: '08:00', endTime: '09:30', duration: 90, workContent: '更換零件', dailyProdMin: 480, remark: '' },
+                    { year: 2025, month: 3, day: 1, engineer: '李四', floor: '3F', machineName: '射出機', machineId: 'M-002', stopped: '否', startTime: '00:00', endTime: '00:00', duration: 0, workContent: '巡檢', dailyProdMin: 480, remark: '' },
+                    { year: 2025, month: 3, day: 2, engineer: '張三', floor: '4F', machineName: '包裝機', machineId: 'P-001', stopped: '是', startTime: '10:00', endTime: '10:45', duration: 45, workContent: '校正', dailyProdMin: 480, remark: '' },
+                    { year: 2025, month: 2, day: 10, engineer: '王五', floor: '2F', machineName: '空壓機', machineId: 'C-003', stopped: '是', startTime: '14:00', endTime: '15:20', duration: 80, workContent: '檢修', dailyProdMin: 420, remark: '' },
+                    { year: 2025, month: 2, day: 15, engineer: '李四', floor: '3F', machineName: '射出機', machineId: 'M-001', stopped: '是', startTime: '09:15', endTime: '10:00', duration: 45, workContent: '清潔', dailyProdMin: 480, remark: '' },
+                    { year: 2025, month: 1, day: 5, engineer: '張三', floor: '3F', machineName: '射出機', machineId: 'M-001', stopped: '是', startTime: '11:00', endTime: '12:10', duration: 70, workContent: '保養', dailyProdMin: 480, remark: '' },
+                    { year: 2025, month: 4, day: 3, engineer: '李四', floor: '2F', machineName: '空壓機', machineId: 'C-003', stopped: '是', startTime: '13:00', endTime: '14:00', duration: 60, workContent: '更換濾心', dailyProdMin: 420, remark: '' },
+                ];
+                saveToStorage();
+            }
+        }
+
+        // ---------- 工具 ----------
+        function formatDuration(start, end) {
+            if (!start || !end) return 0;
+            const [sh, sm] = start.split(':').map(Number);
+            const [eh, em] = end.split(':').map(Number);
+            let startMin = sh * 60 + sm;
+            let endMin = eh * 60 + em;
+            if (endMin < startMin) endMin += 24 * 60;
+            return endMin - startMin;
+        }
+
+        function isValidTime(str) {
+            return /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(str);
+        }
+
+        // 從表單讀取
+        function getFormData() {
+            const year = parseInt(fYear.value) || 0;
+            const month = parseInt(fMonth.value) || 1;
+            const day = parseInt(fDay.value) || 1;
+            const engineer = fEngineer.value.trim();
+            const floor = fFloor.value.trim();
+            const machineName = fMachineName.value.trim();
+            const machineId = fMachineId.value.trim();
+            const stopped = fStopped.value;
+            let startTime = fStartTime.value.trim() || '00:00';
+            let endTime = fEndTime.value.trim() || '00:00';
+            if (!isValidTime(startTime)) startTime = '00:00';
+            if (!isValidTime(endTime)) endTime = '00:00';
+            if (stopped === '否') { startTime = '00:00'; endTime = '00:00'; }
+            const duration = formatDuration(startTime, endTime);
+            const workContent = fWorkContent.value.trim();
+            const dailyProdMin = parseInt(fDailyProdMin.value) || 480;
+            const remark = fRemark.value.trim();
+            return { year, month, day, engineer, floor, machineName, machineId, stopped, startTime, endTime, duration, workContent, dailyProdMin, remark };
+        }
+
+        function fillForm(r) {
+            fYear.value = r.year;
+            fMonth.value = r.month;
+            fDay.value = r.day;
+            fEngineer.value = r.engineer || '';
+            fFloor.value = r.floor || '';
+            fMachineName.value = r.machineName || '';
+            fMachineId.value = r.machineId || '';
+            fStopped.value = r.stopped || '否';
+            fStartTime.value = r.startTime || '00:00';
+            fEndTime.value = r.endTime || '00:00';
+            fDuration.value = r.duration || 0;
+            fWorkContent.value = r.workContent || '';
+            fDailyProdMin.value = r.dailyProdMin || 480;
+            fRemark.value = r.remark || '';
+        }
+
+        function clearForm() {
+            fEngineer.value = '';
+            fFloor.value = '';
+            fMachineName.value = '';
+            fMachineId.value = '';
+            fStopped.value = '否';
+            fStartTime.value = '00:00';
+            fEndTime.value = '00:00';
+            fDuration.value = 0;
+            fWorkContent.value = '';
+            fDailyProdMin.value = 480;
+            fRemark.value = '';
+        }
+
+        function updateDurationField() {
+            const start = fStartTime.value.trim() || '00:00';
+            const end = fEndTime.value.trim() || '00:00';
+            if (fStopped.value === '否') {
+                fStartTime.value = '00:00';
+                fEndTime.value = '00:00';
+                fDuration.value = 0;
+            } else {
+                fDuration.value = formatDuration(start, end);
+            }
+        }
+
+        fStartTime.addEventListener('input', updateDurationField);
+        fEndTime.addEventListener('input', updateDurationField);
+        fStopped.addEventListener('change', updateDurationField);
+
+        // ---------- 渲染表格 (由新到舊) ----------
+        function renderTable() {
+            const filtered = getFilteredRecords();
+            const sorted = [...filtered].sort((a, b) => {
+                if (a.year !== b.year) return b.year - a.year;
+                if (a.month !== b.month) return b.month - a.month;
+                if (a.day !== b.day) return b.day - a.day;
+                return 0;
+            });
+            tbody.innerHTML = '';
+            sorted.forEach((rec) => {
+                const originalIdx = records.indexOf(rec);
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${rec.year}</td>
+                    <td>${String(rec.month).padStart(2,'0')}</td>
+                    <td>${String(rec.day).padStart(2,'0')}</td>
+                    <td>${rec.engineer || ''}</td>
+                    <td>${rec.floor || ''}</td>
+                    <td>${rec.machineName || ''}</td>
+                    <td>${rec.machineId || ''}</td>
+                    <td>${rec.stopped || '否'}</td>
+                    <td>${rec.startTime || '00:00'}</td>
+                    <td>${rec.endTime || '00:00'}</td>
+                    <td>${rec.duration || 0}</td>
+                    <td>${rec.workContent || ''}</td>
+                    <td>${rec.dailyProdMin || 480}</td>
+                    <td>${rec.remark || ''}</td>
+                    <td class="action-btns">
+                        <button class="edit-btn" data-index="${originalIdx}" title="修改 ">✏️</button>
+                        <button class="del-btn" data-index="${originalIdx}" title="刪除 ">🗑️</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(e.target.dataset.index);
+                    requestEditWithPassword(idx, 'edit');
+                });
+            });
+            document.querySelectorAll('.del-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(e.target.dataset.index);
+                    requestEditWithPassword(idx, 'delete');
+                });
+            });
+            updateFilterOptions();
+        }
+
+        // ---------- 密碼驗證 (單筆操作) ----------
+        const pwdModalEdit = document.getElementById('pwdModalEdit');
+        const editPwdInput = document.getElementById('editPwdInput');
+        const confirmEditPwd = document.getElementById('confirmEditPwd');
+        const cancelEditPwd = document.getElementById('cancelEditPwd');
+
+        function requestEditWithPassword(index, action) {
+            pendingEditIndex = index;
+            pendingAction = action;
+            editPwdInput.value = '';
+            pwdModalEdit.style.display = 'flex';
+        }
+
+        confirmEditPwd.addEventListener('click', () => {
+            if (editPwdInput.value === EDIT_PASSWORD) {
+                pwdModalEdit.style.display = 'none';
+                if (pendingAction === 'edit') {
+                    editIndex = pendingEditIndex;
+                    fillForm(records[editIndex]);
+                    saveEditBtn.style.display = 'inline-flex';
+                    cancelEditBtn.style.display = 'inline-flex';
+                    addRowBtn.style.display = 'none';
+                } else if (pendingAction === 'delete') {
+                    if (confirm('確定刪除此筆記錄？')) {
+                        records.splice(pendingEditIndex, 1);
+                        saveToStorage();
+                        renderTable();
+                        refreshCharts();
+                    }
+                }
+            } else {
+                alert('密碼錯誤');
+            }
+        });
+
+        cancelEditPwd.addEventListener('click', () => {
+            pwdModalEdit.style.display = 'none';
+        });
+
+        // ---------- 管理員密碼驗證 (匯入/匯出/全刪) ----------
+        const pwdModalAdmin = document.getElementById('pwdModalAdmin');
+        const adminPwdInput = document.getElementById('adminPwdInput');
+        const confirmAdminPwd = document.getElementById('confirmAdminPwd');
+        const cancelAdminPwd = document.getElementById('cancelAdminPwd');
+
+        function requestAdminAction(action) {
+            adminAction = action;
+            adminPwdInput.value = '';
+            pwdModalAdmin.style.display = 'flex';
+        }
+
+        confirmAdminPwd.addEventListener('click', () => {
+            if (adminPwdInput.value === ADMIN_PASSWORD) {
+                pwdModalAdmin.style.display = 'none';
+                if (adminAction === 'deleteAll') {
+                    if (confirm('確定刪除所有資料？')) {
+                        records = [];
+                        saveToStorage();
+                        renderTable();
+                        refreshCharts();
+                    }
+                } else if (adminAction === 'import') {
+                    excelFileInput.click();
+                } else if (adminAction === 'export') {
+                    exportExcelData();
+                }
+            } else {
+                alert('管理員密碼錯誤 ');
+            }
+        });
+
+        cancelAdminPwd.addEventListener('click', () => {
+            pwdModalAdmin.style.display = 'none';
+        });
+
+        deleteAllBtn.addEventListener('click', () => requestAdminAction('deleteAll'));
+        importExcelBtn.addEventListener('click', () => requestAdminAction('import'));
+        exportExcelBtn.addEventListener('click', () => requestAdminAction('export'));
+
+        // 匯出功能 (時間欄位保持 HH:MM 格式)
+        function exportExcelData() {
+            const filtered = getFilteredRecords();
+            const exportData = filtered.map(r => ({
+                '年': r.year,
+                '月': String(r.month).padStart(2,'0'),
+                '日': String(r.day).padStart(2,'0'),
+                '工程師': r.engineer,
+                '樓層': r.floor,
+                '機台名稱': r.machineName,
+                '機台編號': r.machineId,
+                '是否停機': r.stopped,
+                '開始時間': r.startTime || '00:00',
+                '結束時間': r.endTime || '00:00',
+                '耗時時間': r.duration,
+                '工作內容': r.workContent,
+                '每日生產分鐘': r.dailyProdMin,
+                '備註': r.remark
+            }));
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '維護記錄');
+            XLSX.writeFile(wb, `設備維護記錄_${new Date().toISOString().slice(0,10)}.xlsx`);
+        }
+
+        // 匯入處理
+        excelFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                const data = new Uint8Array(evt.target.result);
+                const workbook = XLSX.read(data, { type: 'array', cellDates: false });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const json = XLSX.utils.sheet_to_json(firstSheet, { raw: false });
+                json.forEach(row => {
+                    const rec = {
+                        year: parseInt(row['年']) || 0,
+                        month: parseInt(row['月']) || 1,
+                        day: parseInt(row['日']) || 1,
+                        engineer: row['工程師'] || '',
+                        floor: row['樓層'] || '',
+                        machineName: row['機台名稱'] || '',
+                        machineId: row['機台編號'] || '',
+                        stopped: row['是否停機'] || '否',
+                        startTime: row['開始時間'] || '00:00',
+                        endTime: row['結束時間'] || '00:00',
+                        duration: parseInt(row['耗時時間']) || 0,
+                        workContent: row['工作內容'] || '',
+                        dailyProdMin: parseInt(row['每日生產分鐘']) || 480,
+                        remark: row['備註'] || ''
+                    };
+                    if (rec.stopped === '否') {
+                        rec.startTime = '00:00';
+                        rec.endTime = '00:00';
+                        rec.duration = 0;
+                    } else {
+                        if (!isValidTime(rec.startTime)) rec.startTime = '00:00';
+                        if (!isValidTime(rec.endTime)) rec.endTime = '00:00';
+                        rec.duration = formatDuration(rec.startTime, rec.endTime);
+                    }
+                    records.push(rec);
+                });
+                saveToStorage();
+                renderTable();
+                refreshCharts();
+                excelFileInput.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // ---------- 新增/修改 ----------
+        addRowBtn.addEventListener('click', () => {
+            if (editIndex !== -1) cancelEdit();
+            clearForm();
+            updateDurationField();
+            saveEditBtn.style.display = 'inline-flex';
+            cancelEditBtn.style.display = 'inline-flex';
+            addRowBtn.style.display = 'none';
+            editIndex = -1;
+        });
+
+        saveEditBtn.addEventListener('click', () => {
+            const data = getFormData();
+            if (!data.engineer) { alert('請輸入工程師姓名'); return; }
+            if (editIndex === -1) {
+                records.push(data);
+            } else {
+                records[editIndex] = data;
+            }
+            saveToStorage();
+            saveEditBtn.style.display = 'none';
+            cancelEditBtn.style.display = 'none';
+            addRowBtn.style.display = 'inline-flex';
+            editIndex = -1;
+            clearForm();
+            renderTable();
+            refreshCharts();
+        });
+
+        function cancelEdit() {
+            saveEditBtn.style.display = 'none';
+            cancelEditBtn.style.display = 'none';
+            addRowBtn.style.display = 'inline-flex';
+            editIndex = -1;
+            clearForm();
+        }
+        cancelEditBtn.addEventListener('click', cancelEdit);
+
+        // ---------- 篩選 ----------
+        function getFilteredRecords() {
+            const selYear = getSelectedValues(filterYear);
+            const selMonth = getSelectedValues(filterMonth);
+            const selDay = getSelectedValues(filterDay);
+            const selEngineer = getSelectedValues(filterEngineer);
+            const selMachineName = getSelectedValues(filterMachineName);
+            const selMachineId = getSelectedValues(filterMachineId);
+            const selStopped = getSelectedValues(filterStopped);
+            return records.filter(r => {
+                if (selYear.length && !selYear.includes(String(r.year))) return false;
+                if (selMonth.length && !selMonth.includes(String(r.month).padStart(2,'0'))) return false;
+                if (selDay.length && !selDay.includes(String(r.day).padStart(2,'0'))) return false;
+                if (selEngineer.length && !selEngineer.includes(r.engineer || '')) return false;
+                if (selMachineName.length && !selMachineName.includes(r.machineName || '')) return false;
+                if (selMachineId.length && !selMachineId.includes(r.machineId || '')) return false;
+                if (selStopped.length && !selStopped.includes(r.stopped || '否')) return false;
+                return true;
+            });
+        }
+
+        function getSelectedValues(select) {
+            const result = [];
+            for (let i = 0; i < select.options.length; i++) {
+                if (select.options[i].selected && select.options[i].value !== '') result.push(select.options[i].value);
+            }
+            return result;
+        }
+
+        function updateFilterOptions() {
+            function fillSelect(select, values, prefix = '') {
+                const currentSelected = getSelectedValues(select);
+                select.innerHTML = '';
+                const allOpt = document.createElement('option');
+                allOpt.value = '';
+                allOpt.textContent = '全部';
+                select.appendChild(allOpt);
+                values.forEach(v => {
+                    const opt = document.createElement('option');
+                    opt.value = v;
+                    opt.textContent = prefix + v;
+                    if (currentSelected.includes(v)) opt.selected = true;
+                    select.appendChild(opt);
+                });
+            }
+            const years = [...new Set(records.map(r => String(r.year)))].sort();
+            const months = [...new Set(records.map(r => String(r.month).padStart(2,'0')))].sort();
+            const days = [...new Set(records.map(r => String(r.day).padStart(2,'0')))].sort();
+            const engineers = [...new Set(records.map(r => r.engineer).filter(Boolean))];
+            const machineNames = [...new Set(records.map(r => r.machineName).filter(Boolean))];
+            const machineIds = [...new Set(records.map(r => r.machineId).filter(Boolean))];
+            const stoppedVals = [...new Set(records.map(r => r.stopped || '否'))];
+            fillSelect(filterYear, years);
+            fillSelect(filterMonth, months);
+            fillSelect(filterDay, days);
+            fillSelect(filterEngineer, engineers);
+            fillSelect(filterMachineName, machineNames);
+            fillSelect(filterMachineId, machineIds);
+            fillSelect(filterStopped, stoppedVals);
+        }
+
+        clearFiltersBtn.addEventListener('click', () => {
+            [filterYear, filterMonth, filterDay, filterEngineer, filterMachineName, filterMachineId, filterStopped].forEach(sel => {
+                for (let opt of sel.options) opt.selected = false;
+            });
+            renderTable();
+            refreshCharts();
+        });
+
+        [filterYear, filterMonth, filterDay, filterEngineer, filterMachineName, filterMachineId, filterStopped].forEach(sel => {
+            sel.addEventListener('change', () => {
+                renderTable();
+                refreshCharts();
+            });
+        });
+
+        // ---------- 圖表分析 (嚴格按需求) ----------
+        function refreshCharts() {
+            const filtered = getFilteredRecords();
+            const monthMap = new Map();
+
+            // 用於"6個月"的圖表: 找出最近的6個月
+            const allYearMonths = new Set(filtered.map(r => `${r.year}-${String(r.month).padStart(2,'0')}`));
+            let recent6Months = [];
+            if (allYearMonths.size > 0) {
+                const sortedYM = [...allYearMonths].sort();
+                recent6Months = sortedYM.slice(-6);
+            } else {
+                const today = new Date();
+                for (let i = 5; i >= 0; i--) {
+                    const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+                    recent6Months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);
+                }
+            }
+            const filteredRecent = filtered.filter(r => {
+                const ym = `${r.year}-${String(r.month).padStart(2,'0')}`;
+                return recent6Months.includes(ym);
+            });
+
+            filtered.forEach(r => {
+                const ym = `${r.year}-${String(r.month).padStart(2,'0')}`;
+                if (!monthMap.has(ym)) monthMap.set(ym, { totalDuration: 0, count: 0, stoppedCount: 0, dailyProdMinutes: [] });
+                const m = monthMap.get(ym);
+                m.totalDuration += r.duration || 0;
+                m.count += 1;
+                if (r.stopped === '是') m.stoppedCount += 1;
+                m.dailyProdMinutes.push({ dayKey: `${r.year}-${r.month}-${r.day}`, dailyProdMin: r.dailyProdMin || 480 });
+            });
+
+            const allMonths = [...monthMap.keys()].sort();
+
+            // 1. MTTR 每月
+            const mttrMonthData = allMonths.map(ym => {
+                const m = monthMap.get(ym);
+                return m.count === 0 ? 0 : +(m.totalDuration / m.count).toFixed(1);
+            });
+            if (chartMTTRMonth) chartMTTRMonth.destroy();
+            chartMTTRMonth = new Chart(document.getElementById('chartMTTRMonth'), {
+                type: 'line',
+                data: { labels: allMonths, datasets: [{ label: 'MTTR (分鐘)', data: mttrMonthData, borderColor: '#1e88e5', backgroundColor: 'rgba(30,136,229,0.1)', tension: 0.2, fill: true }] }
+            });
+
+            // 2. MTBF 每月
+            const mtbfMonthData = allMonths.map(ym => {
+                const m = monthMap.get(ym);
+                const uniqueDays = new Set(m.dailyProdMinutes.map(d => d.dayKey));
+                const workDays = uniqueDays.size || 1;
+                const avgDaily = m.dailyProdMinutes.length ? m.dailyProdMinutes.reduce((s, d) => s + d.dailyProdMin, 0) / m.dailyProdMinutes.length : 480;
+                const totalProdMin = avgDaily * workDays;
+                return m.stoppedCount === 0 ? 0 : +(totalProdMin / m.stoppedCount).toFixed(1);
+            });
+            if (chartMTBFMonth) chartMTBFMonth.destroy();
+            chartMTBFMonth = new Chart(document.getElementById('chartMTBFMonth'), {
+                type: 'line',
+                data: { labels: allMonths, datasets: [{ label: 'MTBF (分鐘)', data: mtbfMonthData, borderColor: '#43a047', backgroundColor: 'rgba(67,160,71,0.1)', tension: 0.2, fill: true }] }
+            });
+
+            // ---------- 工程師圖表（近6個月，X軸為月份，每個工程師一個數據集）----------
+            const engMapRecent = new Map();
+            filteredRecent.forEach(r => {
+                const eng = r.engineer || '未填';
+                const ym = `${r.year}-${String(r.month).padStart(2,'0')}`;
+                if (!engMapRecent.has(eng)) engMapRecent.set(eng, new Map());
+                const engMonths = engMapRecent.get(eng);
+                if (!engMonths.has(ym)) engMonths.set(ym, { totalDuration: 0, count: 0, stoppedCount: 0, records: [] });
+                const m = engMonths.get(ym);
+                m.totalDuration += r.duration || 0;
+                m.count += 1;
+                if (r.stopped === '是') m.stoppedCount += 1;
+                m.records.push(r);
+            });
+
+            const engineers = [...engMapRecent.keys()];
+            const colorPalette = ['#e53935','#d81b60','#8e24aa','#5e35b1','#3949ab','#1e88e5','#039be5','#00acc1','#00897b','#43a047','#7cb342','#fb8c00','#f4511e','#6d4c41','#546e7a'];
+
+            // MTTR 各工程師
+            const mttrEngDatasets = engineers.map((eng, engIdx) => {
+                const data = recent6Months.map(ym => {
+                    const engMonths = engMapRecent.get(eng);
+                    if (!engMonths || !engMonths.has(ym)) return 0;
+                    const m = engMonths.get(ym);
+                    return m.count === 0 ? 0 : +(m.totalDuration / m.count).toFixed(1);
+                });
+                return {
+                    label: eng,
+                    data: data,
+                    backgroundColor: colorPalette[engIdx % colorPalette.length],
+                    borderColor: colorPalette[engIdx % colorPalette.length],
+                    borderWidth: 1
+                };
+            });
+
+            // MTBF 各工程師
+            const mtbfEngDatasets = engineers.map((eng, engIdx) => {
+                const data = recent6Months.map(ym => {
+                    const engMonths = engMapRecent.get(eng);
+                    if (!engMonths || !engMonths.has(ym)) return 0;
+                    const m = engMonths.get(ym);
+                    const uniqueDays = new Set(m.records.map(r => `${r.year}-${r.month}-${r.day}`));
+                    const workDays = uniqueDays.size || 1;
+                    const avgDaily = m.records.length ? m.records.reduce((s, r) => s + (r.dailyProdMin || 480), 0) / m.records.length : 480;
+                    const totalProdMin = avgDaily * workDays;
+                    return m.stoppedCount === 0 ? 0 : +(totalProdMin / m.stoppedCount).toFixed(1);
+                });
+                return {
+                    label: eng,
+                    data: data,
+                    backgroundColor: colorPalette[engIdx % colorPalette.length],
+                    borderColor: colorPalette[engIdx % colorPalette.length],
+                    borderWidth: 1
+                };
+            });
+
+            // 次數
+            const countEngDatasets = engineers.map((eng, engIdx) => {
+                const data = recent6Months.map(ym => {
+                    const engMonths = engMapRecent.get(eng);
+                    if (!engMonths || !engMonths.has(ym)) return 0;
+                    return engMonths.get(ym).count;
+                });
+                return {
+                    label: eng,
+                    data: data,
+                    backgroundColor: colorPalette[engIdx % colorPalette.length],
+                    borderColor: colorPalette[engIdx % colorPalette.length],
+                    borderWidth: 1
+                };
+            });
+
+            if (chartMTTREngineer) chartMTTREngineer.destroy();
+            chartMTTREngineer = new Chart(document.getElementById('chartMTTREngineer'), {
+                type: 'bar',
+                data: { labels: recent6Months, datasets: mttrEngDatasets },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top' } } }
+            });
+
+            if (chartMTBFEngineer) chartMTBFEngineer.destroy();
+            chartMTBFEngineer = new Chart(document.getElementById('chartMTBFEngineer'), {
+                type: 'bar',
+                data: { labels: recent6Months, datasets: mtbfEngDatasets },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top' } } }
+            });
+
+            if (chartCountEngineer) chartCountEngineer.destroy();
+            chartCountEngineer = new Chart(document.getElementById('chartCountEngineer'), {
+                type: 'bar',
+                data: { labels: recent6Months, datasets: countEngDatasets },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top' } } }
+            });
+        }
+
+        // ---------- 分頁切換 ----------
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                const tabId = btn.dataset.tab;
+                document.getElementById(tabId).classList.add('active');
+                if (tabId === 'analysis') refreshCharts();
+            });
+        });
+
+        // ---------- 初始化 ----------
+        function init() {
+            loadFromStorage();
+            renderTable();
+            updateDurationField();
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>
